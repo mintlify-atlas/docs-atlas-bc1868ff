@@ -1,0 +1,432 @@
+---
+title: "Accessibility"
+description: "Patterns and conventions for TalkBack and VoiceOver support in DentalConnect."
+---
+
+DentalConnect has first-class support for Android TalkBack and iOS VoiceOver throughout the app. This page documents every pattern used in the codebase so contributors can apply them consistently when adding new screens or widgets.
+
+## Spanish locale for screen readers
+
+Flutter's native UI labels (e.g., back button, close button, dialog actions) default to English. Configuring the app with Spanish locales makes TalkBack and VoiceOver announce these labels in Spanish and pronounce in-app text correctly.
+
+`lib/main.dart` sets this up at the root `MaterialApp`:
+
+```dart
+return MaterialApp(
+  // ACCESIBILIDAD: Forzar el idioma a español para que TalkBack/VoiceOver
+  // pronuncie todo correctamente y traduzca etiquetas nativas (ej. "Atrás", "Cerrar")
+  localizationsDelegates: const [
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+  ],
+  supportedLocales: const [
+    Locale('es', 'MX'), // Español de México
+    Locale('es', 'ES'), // Español genérico
+  ],
+  // ...
+);
+```
+
+The three delegates cover Material widgets, generic Flutter widgets, and Cupertino (iOS-style) widgets. Both `es_MX` and `es_ES` are listed so the app works regardless of which Spanish variant the device reports.
+
+<Note>
+  `flutter_localizations` is bundled with the Flutter SDK and declared as a Flutter SDK dependency in `pubspec.yaml`. No additional setup is required.
+</Note>
+
+## Semantic patterns
+
+### 1. Heading navigation — `Semantics(header: true)`
+
+Screen readers let users jump between headings. Mark any text that acts as a section title with `header: true`.
+
+From `lib/screens/login_screen.dart`:
+
+```dart
+// ACCESIBILIDAD: Marcamos el título de bienvenida como Header
+Semantics(
+  header: true,
+  child: const Text(
+    "Iniciar Sesión",
+    style: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.bold,
+      color: Color(0xFF014F7E),
+    ),
+  ),
+),
+```
+
+From `lib/screens/main_dashboard.dart`:
+
+```dart
+Semantics(
+  header: true,
+  child: const Text(
+    "Tu Próxima Cita",
+    style: TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.bold,
+      color: Colors.black87,
+    ),
+  ),
+),
+```
+
+The same pattern applies in `lib/screens/payments_screen.dart`, `lib/screens/settings_screen.dart`, and the rescheduling modal — any text widget that acts as a visible section title gets `Semantics(header: true)`.
+
+---
+
+### 2. Interactive elements — `Semantics(button: true, label: '...', hint: '...')`
+
+Wrap tappable widgets that Flutter does not automatically recognize as buttons (e.g., `GestureDetector`, `TextButton`) with a `Semantics` node that declares `button: true`, a descriptive `label`, and an optional `hint` explaining the outcome.
+
+From `lib/screens/login_screen.dart` — the "forgot password" link:
+
+```dart
+Semantics(
+  button: true,
+  hint: 'Ir a la pantalla para recuperar tu contraseña',
+  child: TextButton(
+    onPressed: () {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const RecoveryScreen(),
+        ),
+      );
+    },
+    // ...
+    child: const Text("¿Olvidaste tu contraseña?"),
+  ),
+),
+```
+
+From `lib/screens/main_dashboard.dart` — the profile avatar in the app bar:
+
+```dart
+// ACCESIBILIDAD: Se envuelve el GestureDetector en Semantics para lectores de pantalla
+Semantics(
+  button: true,
+  label: 'Abrir configuración y perfil',
+  child: GestureDetector(
+    onTap: () {
+      Navigator.push(/* ... */);
+    },
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: CircleAvatar(/* ... */),
+    ),
+  ),
+),
+```
+
+**Rule:** use `label` to name the element and `hint` to describe the action or destination. Keep labels short and specific.
+
+---
+
+### 3. Selectable / toggle items — `Semantics(button: true, selected: isSelected)`
+
+For items that can be selected (e.g., time slot chips), add `selected` so the screen reader announces the selection state.
+
+From `lib/screens/main_dashboard.dart` — time slot options in the rescheduling modal:
+
+```dart
+// ACCESIBILIDAD: Decirle al usuario qué hora es y si está seleccionada
+return Semantics(
+  button: true,
+  label: 'Horario $time',
+  selected: isSelected,
+  child: GestureDetector(
+    onTap: () => onSelect(time),
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: isSelected ? const Color(0xFF0277BD) : Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: isSelected ? const Color(0xFF0277BD) : Colors.grey.shade300,
+        ),
+      ),
+      child: Text(
+        time,
+        style: TextStyle(
+          color: isSelected ? Colors.white : Colors.black87,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ),
+  ),
+);
+```
+
+When `isSelected` is `true`, TalkBack announces "selected" after the label. When `false`, it announces "not selected".
+
+---
+
+### 4. Decorative icons — `ExcludeSemantics`
+
+Icons that exist only for visual decoration add noise when a screen reader announces them. Wrap them in `ExcludeSemantics` to hide them entirely.
+
+From `lib/screens/login_screen.dart` — email and password field prefix icons:
+
+```dart
+// CAMPO DE CORREO
+TextField(
+  controller: _emailController,
+  decoration: InputDecoration(
+    labelText: "Correo Electrónico",
+    // ACCESIBILIDAD: Ocultar el ícono decorativo
+    prefixIcon: const ExcludeSemantics(
+      child: Icon(Icons.email, color: Color(0xFF0277BD)),
+    ),
+    // ...
+  ),
+),
+```
+
+From `lib/screens/main_dashboard.dart` — calendar icon inside an appointment card:
+
+```dart
+ExcludeSemantics(
+  child: Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFE1F5FE),
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: const Icon(
+      Icons.calendar_month,
+      color: Color(0xFF0277BD),
+      size: 30,
+    ),
+  ),
+),
+```
+
+**Rule:** if removing the icon would not change what the user understands, wrap it in `ExcludeSemantics`. This includes prefix icons in text fields, status icons alongside labelled text, and decorative graphic elements.
+
+---
+
+### 5. Grouped content — `MergeSemantics`
+
+`MergeSemantics` combines the semantic labels of all its children into a single announcement. Use it when a group of widgets — such as an appointment card with date, time, and treatment name — should be read as one unit rather than individual fragments.
+
+From `lib/screens/main_dashboard.dart` — navigation drawer user header:
+
+```dart
+// ACCESIBILIDAD: MergeSemantics para leer los datos del paciente juntos
+MergeSemantics(
+  child: UserAccountsDrawerHeader(
+    decoration: const BoxDecoration(color: Color(0xFF0277BD)),
+    accountName: Text(
+      nombrePaciente,
+      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    ),
+    accountEmail: Text(correoPaciente),
+    currentAccountPicture: CircleAvatar(/* ... */),
+  ),
+),
+```
+
+From `lib/screens/main_dashboard.dart` — an appointment card:
+
+```dart
+// ACCESIBILIDAD: Todo el contenedor de la cita es un solo bloque semántico
+return MergeSemantics(
+  child: Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    // ...
+    child: Column(
+      children: [
+        // Date, time, status badge, treatment name — all merged into one reading
+      ],
+    ),
+  ),
+);
+```
+
+From `lib/screens/payments_screen.dart` — the payment summary card:
+
+```dart
+// ACCESIBILIDAD: Agrupamos toda la tarjeta para que se lea fluido
+MergeSemantics(
+  child: Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(25),
+    decoration: BoxDecoration(
+      color: const Color(0xFF014F7E),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
+      children: [
+        // Saldo restante, progreso, costo total, pagado — all merged
+      ],
+    ),
+  ),
+),
+```
+
+<Warning>
+  `MergeSemantics` concatenates all descendant labels. Ensure no child inside has its own interactive semantics — nested interactive elements inside a `MergeSemantics` block can produce confusing announcements.
+</Warning>
+
+---
+
+### 6. Progress bar — `semanticsLabel` and `semanticsValue`
+
+`LinearProgressIndicator` exposes `semanticsLabel` and `semanticsValue` parameters. Always set both so screen readers can announce what the bar represents and its current value.
+
+From `lib/screens/payments_screen.dart`:
+
+```dart
+ClipRRect(
+  borderRadius: BorderRadius.circular(10),
+  child: LinearProgressIndicator(
+    value: progreso,
+    backgroundColor: Colors.white.withOpacity(0.2),
+    valueColor: const AlwaysStoppedAnimation<Color>(
+      Color(0xFF4FC3F7),
+    ),
+    minHeight: 8,
+    // ACCESIBILIDAD: Etiquetas semánticas de la barra de progreso
+    semanticsLabel: 'Barra de progreso de pagos',
+    semanticsValue: '${(progreso * 100).toInt()} por ciento',
+  ),
+),
+```
+
+- `semanticsLabel` — announces what the progress bar represents ("Barra de progreso de pagos")
+- `semanticsValue` — announces the current value in a human-readable format ("75 por ciento")
+
+Write `semanticsValue` as a spoken phrase, not a raw number, to produce natural-sounding TTS output.
+
+---
+
+### 7. Touch targets — minimum 50px height
+
+WCAG 2.5.5 recommends a minimum touch target size of 44×44dp. The app enforces at least 50px height on primary action buttons via `minimumSize`.
+
+From `lib/screens/login_screen.dart` — the login button:
+
+```dart
+Semantics(
+  button: true,
+  hint: 'Inicia sesión con tus credenciales',
+  child: ElevatedButton(
+    onPressed: _isLoading ? null : _login,
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFF0277BD),
+      foregroundColor: Colors.white,
+      // ACCESIBILIDAD: Altura mínima de 50px para garantizar el estándar de Touch Target
+      minimumSize: const Size(double.infinity, 50),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+    ),
+    child: const Text("Ingresar"),
+  ),
+),
+```
+
+From `lib/screens/settings_screen.dart` — the change-password button:
+
+```dart
+Semantics(
+  button: true,
+  hint: 'Abre un diálogo para actualizar tu contraseña',
+  child: ElevatedButton.icon(
+    onPressed: _mostrarDialogoPassword,
+    icon: const ExcludeSemantics(
+      child: Icon(Icons.lock_reset, color: Colors.white),
+    ),
+    label: const Text(
+      "Cambiar Contraseña",
+      style: TextStyle(color: Colors.white),
+    ),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFF0277BD),
+      minimumSize: const Size(double.infinity, 50),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+    ),
+  ),
+),
+```
+
+---
+
+### 8. Password visibility toggles
+
+Password show/hide buttons are `IconButton` widgets. Because their icon changes state (`visibility` ↔ `visibility_off`) without visible text, always provide an explicit semantic `label`.
+
+From `lib/screens/login_screen.dart`:
+
+```dart
+// ACCESIBILIDAD: Semántica para el botón de revelar contraseña
+suffixIcon: Semantics(
+  button: true,
+  label: _isPasswordVisible
+      ? 'Ocultar contraseña'
+      : 'Mostrar contraseña',
+  child: IconButton(
+    icon: Icon(
+      _isPasswordVisible
+          ? Icons.visibility
+          : Icons.visibility_off,
+      color: const Color(0xFF0277BD),
+    ),
+    onPressed: () {
+      setState(() {
+        _isPasswordVisible = !_isPasswordVisible;
+      });
+    },
+  ),
+),
+```
+
+The same pattern is applied to both the "current password" and "new password" fields in the change-password dialog in `lib/screens/settings_screen.dart`.
+
+---
+
+### 9. Form fields — `labelText` in `InputDecoration`
+
+Flutter automatically exposes `labelText` to the accessibility tree, so text fields declared with `InputDecoration(labelText: ...)` do not need additional `Semantics` wrapping.
+
+```dart
+TextField(
+  controller: _emailController,
+  decoration: InputDecoration(
+    labelText: "Correo Electrónico",
+    // prefixIcon is wrapped in ExcludeSemantics — see pattern 4
+    prefixIcon: const ExcludeSemantics(
+      child: Icon(Icons.email, color: Color(0xFF0277BD)),
+    ),
+    // ...
+  ),
+),
+```
+
+Never leave `labelText` empty on a visible form field. If you cannot use `labelText`, add `Semantics(label: '...')` around the field manually.
+
+---
+
+## Summary rules
+
+| Situation | Widget to use |
+|---|---|
+| Section heading | `Semantics(header: true)` |
+| Any tappable non-button | `Semantics(button: true, label: '...', hint: '...')` |
+| Toggle/selectable item | `Semantics(button: true, label: '...', selected: isSelected)` |
+| Decorative icon or graphic | `ExcludeSemantics` |
+| Related widgets read as one unit | `MergeSemantics` |
+| Progress bar | `semanticsLabel` + `semanticsValue` on `LinearProgressIndicator` |
+| Primary action button | `minimumSize: const Size(double.infinity, 50)` |
+| Password visibility toggle | `Semantics(button: true, label: '...')` with dynamic label |
+| Form field | `InputDecoration(labelText: '...')` |
+
+<Tip>
+  Test with TalkBack (Android) or VoiceOver (iOS) enabled on a real device, not just an emulator. Navigate exclusively by swipe to verify the announcement order, labels, and hints make sense without looking at the screen.
+</Tip>

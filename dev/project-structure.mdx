@@ -1,0 +1,196 @@
+---
+title: "Project structure"
+description: "Flutter project layout, architecture, dependencies, and configuration for DentalConnect."
+---
+
+DentalConnect is a Flutter mobile app (package name `DentalConnect`, version `1.0.0+1`) targeting Android and iOS. The codebase follows a layered architecture: screens handle UI, services manage API communication, and models represent the data.
+
+## SDK requirement
+
+```yaml
+environment:
+  sdk: ^3.10.7
+```
+
+## Directory layout
+
+```
+DentalConnect/
+├── lib/
+│   ├── main.dart               # App entry point, MaterialApp config
+│   ├── screens/
+│   │   ├── login_screen.dart
+│   │   ├── register_screen.dart
+│   │   ├── recovery_screen.dart
+│   │   ├── main_dashboard.dart
+│   │   ├── clinic_screen.dart
+│   │   ├── dentist_screen.dart
+│   │   ├── treatment_screen.dart
+│   │   ├── payments_screen.dart
+│   │   └── settings_screen.dart
+│   ├── models/
+│   │   ├── cita_model.dart
+│   │   ├── clinica_model.dart
+│   │   ├── doctor_model.dart
+│   │   ├── pago_model.dart
+│   │   ├── tratamiento_model.dart
+│   │   └── publicidad_model.dart
+│   ├── services/
+│   │   ├── auth_service.dart
+│   │   ├── citas_service.dart
+│   │   ├── clinica_service.dart
+│   │   ├── doctor_service.dart
+│   │   ├── pagos_service.dart
+│   │   ├── tratamientos_service.dart
+│   │   └── publicidad_service.dart
+│   └── widgets/
+├── assets/
+│   └── dentalconnect.png
+├── android/
+├── ios/
+├── linux/
+├── macos/
+├── web/
+├── windows/
+└── pubspec.yaml
+```
+
+<Note>
+  The `linux/`, `macos/`, `web/`, and `windows/` directories contain platform scaffolding only. Active development and releases target **Android** and **iOS**.
+</Note>
+
+## Screens
+
+<CardGroup cols={2}>
+  <Card title="Auth screens" icon="lock">
+    `login_screen` — patient sign-in
+
+    `register_screen` — account activation with phone verification
+
+    `recovery_screen` — password reset via email
+  </Card>
+  <Card title="Main screens" icon="house">
+    `main_dashboard` — upcoming appointments overview
+
+    `clinic_screen` — clinic info and hours
+
+    `dentist_screen` — assigned doctor profile
+  </Card>
+  <Card title="Patient screens" icon="folder-open">
+    `treatment_screen` — active and catalog treatments
+
+    `payments_screen` — balance and payment history
+  </Card>
+  <Card title="Account screens" icon="gear">
+    `settings_screen` — profile update, photo upload, password change
+  </Card>
+</CardGroup>
+
+## Models
+
+| Model | File | Purpose |
+|-------|------|---------|
+| `CitaModel` | `cita_model.dart` | Appointment data |
+| `ClinicaModel` | `clinica_model.dart` | Clinic info and schedule |
+| `Doctor` | `doctor_model.dart` | Dentist profile (class is named `Doctor`, not `DoctorModel`) |
+| `PagoModel` | `pago_model.dart` | Payment record |
+| `TratamientoModel` | `tratamiento_model.dart` | Treatment/service entry |
+| `PublicidadModel` | `publicidad_model.dart` | Active promotions |
+
+## Services
+
+Each service is a class with static methods. All authenticated calls read the Bearer token from `SharedPreferences`.
+
+| Service | Responsibilities |
+|---------|-----------------|
+| `AuthService` | Login, account activation, password recovery, profile CRUD |
+| `CitasService` | Fetch upcoming appointments, schedule, reschedule, confirm |
+| `ClinicaService` | Clinic data |
+| `DoctorService` | Doctor profile |
+| `PagosService` | Account statement and payment history |
+| `TratamientosService` | Treatment catalog and active treatments |
+| `PublicidadService` | Active promotions |
+
+## Dependencies
+
+### Runtime
+
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  url_launcher: ^6.3.2
+  shared_preferences: ^2.5.4
+  image_picker: ^1.2.1
+```
+
+| Package | Purpose |
+|---------|---------|
+| `flutter_localizations` | Spanish locale support for native accessibility labels |
+| `http` | REST API calls to the Laravel and Node.js backends |
+| `url_launcher` | Open PDF links (hygiene tips, care instructions) |
+| `shared_preferences` | Persist the Sanctum Bearer token locally |
+| `image_picker` | Select a profile photo from gallery or camera |
+
+### Dev dependencies
+
+```yaml
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.1
+```
+
+| Package | Purpose |
+|---------|---------|
+| `flutter_launcher_icons` | Generate app icon for Android and iOS from `assets/dentalconnect.png` |
+| `flutter_native_splash` | Generate native splash screen with white background |
+
+## App configuration
+
+### Theme
+
+The app uses **Material 3** with a dental-blue color palette:
+
+```dart
+theme: ThemeData(
+  primaryColor: const Color(0xFF0277BD),
+  scaffoldBackgroundColor: const Color(0xFFE1F5FE),
+  colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0277BD)),
+  useMaterial3: true,
+),
+```
+
+### Localization
+
+Spanish locales are forced so that screen readers (TalkBack on Android, VoiceOver on iOS) pronounce content correctly and native labels such as "Back" appear in Spanish.
+
+```dart
+localizationsDelegates: const [
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+],
+supportedLocales: const [
+  Locale('es', 'MX'), // Mexican Spanish
+  Locale('es', 'ES'), // Generic Spanish
+],
+```
+
+### Assets
+
+All static assets live under `assets/` and are declared in `pubspec.yaml`:
+
+```yaml
+flutter:
+  assets:
+    - assets/
+```
+
+The main asset is `assets/dentalconnect.png`, used for the app icon and splash screen.

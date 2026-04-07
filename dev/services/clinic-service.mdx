@@ -1,0 +1,244 @@
+---
+title: "Clinic service"
+description: "Fetch clinic information, doctor profiles, and active promotions via ClinicaService, DoctorService, and PublicidadService."
+---
+
+This page covers three supporting services used by the clinic information and home screens:
+
+- **`ClinicaService`** — clinic details (name, address, hours, contact)
+- **`DoctorService`** — list of treating doctors
+- **`PublicidadService`** — active promotions and advertisements
+
+---
+
+## ClinicaService
+
+Defined in `lib/services/clinica_service.dart`. Fetches clinic data from a combined endpoint that returns clinic and doctor information together.
+
+### Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+### `obtenerDatosClinica`
+
+Returns a `ClinicaModel` populated with the clinic's information, or `null` if the request fails.
+
+```dart
+static Future<ClinicaModel?> obtenerDatosClinica(String token) async
+```
+
+**HTTP** — `GET /api/clinicas-doctores`
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value** — `ClinicaModel?`: parsed from the first element of a JSON array, or from a single JSON object, depending on the server response shape. Returns `null` on error or non-200 status.
+
+<Info>
+  The method handles three possible response shapes from the Laravel backend: `clinicas`, `clinica`, or `data` as the top-level key, and also accepts a bare array or object. This defensive parsing ensures forward compatibility if the backend response shape changes.
+</Info>
+
+```dart
+static Future<ClinicaModel?> obtenerDatosClinica(String token) async {
+  try {
+    final response = await http.get(
+      Uri.parse('$baseUrl/clinicas-doctores'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final jsonResponse = jsonDecode(response.body);
+
+      var infoClinica =
+          jsonResponse['clinicas'] ??
+          jsonResponse['clinica'] ??
+          jsonResponse['data'] ??
+          jsonResponse;
+
+      if (infoClinica is List && infoClinica.isNotEmpty) {
+        return ClinicaModel.fromJson(infoClinica[0]);
+      } else if (infoClinica is Map<String, dynamic>) {
+        return ClinicaModel.fromJson(infoClinica);
+      }
+    }
+    return null;
+  } catch (e) {
+    print("Error Clinica: $e");
+    return null;
+  }
+}
+```
+
+**Example**
+
+```dart
+final clinica = await ClinicaService.obtenerDatosClinica(token);
+
+if (clinica != null) {
+  print('${clinica.nombre} — ${clinica.direccion}');
+}
+```
+
+---
+
+## DoctorService
+
+Defined in `lib/services/doctor_service.dart`. Reads the token from `SharedPreferences` internally (key `'token'`), so no token argument is needed.
+
+### `getDoctores`
+
+Returns the list of doctors associated with the clinic.
+
+```dart
+static Future<List<Doctor>> getDoctores() async
+```
+
+**HTTP** — `GET /api/paciente/doctores`
+
+**Headers** — `Authorization: Bearer <token>` (read from `SharedPreferences`)
+
+**Return value** — `List<Doctor>`: all items from `decoded['doctores']` mapped to `Doctor` objects. Returns an empty list on error or when `success != true`.
+
+```dart
+static Future<List<Doctor>> getDoctores() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+
+    final response = await http.get(
+      Uri.parse('${AuthService.baseUrl}/paciente/doctores'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final Map<String, dynamic> decoded = jsonDecode(response.body);
+      if (decoded['success'] == true) {
+        List<dynamic> doctoresJson = decoded['doctores'];
+        return doctoresJson.map((json) => Doctor.fromJson(json)).toList();
+      }
+    }
+    return [];
+  } catch (e) {
+    print('Error al obtener doctores: $e');
+    return [];
+  }
+}
+```
+
+**Example**
+
+```dart
+final doctores = await DoctorService.getDoctores();
+
+for (final doctor in doctores) {
+  print('${doctor.nombreCompleto} — ${doctor.especialidad}');
+}
+```
+
+<Note>
+  `DoctorService` uses `AuthService.baseUrl` directly rather than its own constant, so both services always point to the same backend host.
+</Note>
+
+---
+
+## PublicidadService
+
+Defined in `lib/services/publicidad_service.dart`. Fetches promotional banners or offers to display on the home screen.
+
+### Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+### `obtenerPromocionesActivas`
+
+Returns a list of active promotions.
+
+```dart
+static Future<List<PublicidadModel>> obtenerPromocionesActivas(
+  String token,
+) async
+```
+
+**HTTP** — `GET /api/publicidad`
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value** — `List<PublicidadModel>`: promotions parsed from the server's `data`, `publicidad`, or root-level JSON. Returns an empty list on error or non-200 status.
+
+The method handles both array and single-object responses:
+
+```dart
+static Future<List<PublicidadModel>> obtenerPromocionesActivas(
+  String token,
+) async {
+  try {
+    final response = await http.get(
+      Uri.parse('$baseUrl/publicidad'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final jsonResponse = jsonDecode(response.body);
+
+      var data =
+          jsonResponse['data'] ?? jsonResponse['publicidad'] ?? jsonResponse;
+
+      if (data is List) {
+        return data.map((e) => PublicidadModel.fromJson(e)).toList();
+      } else if (data is Map<String, dynamic>) {
+        return [PublicidadModel.fromJson(data)];
+      }
+    }
+    return [];
+  } catch (e) {
+    print("Error Publicidad: $e");
+    return [];
+  }
+}
+```
+
+**Example**
+
+```dart
+final promos = await PublicidadService.obtenerPromocionesActivas(token);
+
+// Display in a banner carousel on the home screen
+for (final promo in promos) {
+  print('${promo.titulo} — ${promo.imagenUrl}');
+}
+```
+
+---
+
+## Related models
+
+| Service             | Model               | Source file                                |
+| ------------------- | ------------------- | ------------------------------------------ |
+| `ClinicaService`    | `ClinicaModel`      | `lib/models/clinica_model.dart`            |
+| `DoctorService`     | `Doctor`            | `lib/models/doctor_model.dart`             |
+| `PublicidadService` | `PublicidadModel`   | `lib/models/publicidad_model.dart`         |
+
+Refer to the [Data Models](/dev/data-models) page for field definitions of each model.

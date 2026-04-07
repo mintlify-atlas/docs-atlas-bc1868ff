@@ -1,0 +1,340 @@
+---
+title: "Appointments service"
+description: "Fetch, schedule, reschedule, and confirm patient appointments via CitasService."
+---
+
+`CitasService` is a static class in `lib/services/citas_service.dart` that handles all appointment-related API communication. Every method requires a valid bearer token as its first argument. The class also exposes a private helper that converts 12-hour time strings (e.g. `"10:30 PM"`) to 24-hour format before sending them to the server.
+
+## Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+---
+
+## Methods
+
+### `obtenerProximaCita`
+
+Returns the single soonest upcoming appointment for the authenticated patient, or `null` if none exists.
+
+```dart
+static Future<CitaModel?> obtenerProximaCita(String token) async
+```
+
+**HTTP** — `GET /api/citas-proximas`
+
+**Parameters**
+
+| Parameter | Type   | Description           |
+| --------- | ------ | --------------------- |
+| `token`   | String | Patient bearer token  |
+
+**Return value** — `CitaModel?`: the first item in the server's `data` array, or `null` on failure or empty list.
+
+**Example**
+
+```dart
+final cita = await CitasService.obtenerProximaCita(token);
+
+if (cita != null) {
+  print('Next appointment: ${cita.fechaHoraInicio} — ${cita.nombreServicio}');
+}
+```
+
+---
+
+### `obtenerProximasCitas`
+
+Returns all upcoming appointments as a typed list.
+
+```dart
+static Future<List<CitaModel>> obtenerProximasCitas(String token) async
+```
+
+**HTTP** — `GET /api/citas-proximas`
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value** — `List<CitaModel>`: all items from `data` mapped to `CitaModel`. Returns an empty list on error or when `success != true`.
+
+<Note>
+  Both `obtenerProximaCita` and `obtenerProximasCitas` call the same endpoint. `obtenerProximaCita` returns only the first element; `obtenerProximasCitas` returns the full list.
+</Note>
+
+**Example**
+
+```dart
+final citas = await CitasService.obtenerProximasCitas(token);
+
+for (final cita in citas) {
+  print('${cita.fechaHoraInicio} — ${cita.estadoCita}');
+}
+```
+
+---
+
+### `reagendarCita`
+
+Reschedules an existing appointment to a new date and time.
+
+```dart
+static Future<Map<String, dynamic>> reagendarCita(
+  String token,
+  int idCita,
+  DateTime fecha,
+  String horaSeleccionada,
+) async
+```
+
+**HTTP** — `POST /api/citas/{idCita}/reagendar`
+
+**Parameters**
+
+| Parameter         | Type     | Description                                    |
+| ----------------- | -------- | ---------------------------------------------- |
+| `token`           | String   | Patient bearer token                           |
+| `idCita`          | int      | ID of the appointment to reschedule            |
+| `fecha`           | DateTime | New appointment date                           |
+| `horaSeleccionada`| String   | Time in 12-hour format, e.g. `"10:00 AM"`      |
+
+**Request body sent to server**
+
+| Field   | Type   | Description                                        |
+| ------- | ------ | -------------------------------------------------- |
+| `fecha` | String | Date formatted as `YYYY-MM-DD`                     |
+| `hora`  | String | Time in 24-hour format (converted internally)      |
+
+**Return value**
+
+| Key       | Type   | Description                        |
+| --------- | ------ | ---------------------------------- |
+| `success` | bool   | `true` on HTTP 200 or 201          |
+| `message` | String | Human-readable result from server  |
+
+<Info>
+  The `horaSeleccionada` string you pass must be in 12-hour AM/PM format (e.g. `"10:30 AM"`, `"02:00 PM"`). The service converts it to 24-hour format using `_convertirHoraMilitar` before sending it.
+</Info>
+
+**Example**
+
+```dart
+final result = await CitasService.reagendarCita(
+  token,
+  42,
+  DateTime(2025, 8, 15),
+  '10:00 AM',
+);
+
+if (result['success'] == true) {
+  // Show confirmation to patient
+}
+```
+
+---
+
+### `confirmarCita`
+
+Marks an appointment as confirmed in the system.
+
+```dart
+static Future<Map<String, dynamic>> confirmarCita(
+  String token,
+  int idCita,
+) async
+```
+
+**HTTP** — `POST /api/citas/{idCita}/confirmar`
+
+**Parameters**
+
+| Parameter | Type   | Description                        |
+| --------- | ------ | ---------------------------------- |
+| `token`   | String | Patient bearer token               |
+| `idCita`  | int    | ID of the appointment to confirm   |
+
+**Return value**
+
+| Key       | Type   | Description                       |
+| --------- | ------ | --------------------------------- |
+| `success` | bool   | `true` on HTTP 200 or 201         |
+| `message` | String | Human-readable result from server |
+
+**Example**
+
+```dart
+final result = await CitasService.confirmarCita(token, 42);
+
+if (result['success'] == true) {
+  setState(() => citaConfirmada = true);
+}
+```
+
+---
+
+### `obtenerHorariosDisponibles`
+
+Returns a list of available time slots for a given date.
+
+```dart
+static Future<List<String>> obtenerHorariosDisponibles(
+  String token,
+  DateTime fecha,
+) async
+```
+
+**HTTP** — `GET /api/horas-disponibles?fecha=YYYY-MM-DD`
+
+**Parameters**
+
+| Parameter | Type     | Description          |
+| --------- | -------- | -------------------- |
+| `token`   | String   | Patient bearer token |
+| `fecha`   | DateTime | Date to query        |
+
+**Return value** — `List<String>`: time strings as returned by the server (e.g. `["09:00 AM", "10:00 AM", "11:00 AM"]`). Returns an empty list on error.
+
+**Example**
+
+```dart
+final horarios = await CitasService.obtenerHorariosDisponibles(
+  token,
+  DateTime(2025, 8, 15),
+);
+
+// Populate a dropdown or grid with horarios
+```
+
+---
+
+### `agendarNuevaCita`
+
+Books a new appointment for the authenticated patient.
+
+```dart
+static Future<Map<String, dynamic>> agendarNuevaCita(
+  String token,
+  int idServicio,
+  DateTime fecha,
+  String horaSeleccionada,
+) async
+```
+
+**HTTP** — `POST /api/agendar-cita`
+
+**Parameters**
+
+| Parameter         | Type     | Description                                   |
+| ----------------- | -------- | --------------------------------------------- |
+| `token`           | String   | Patient bearer token                          |
+| `idServicio`      | int      | ID of the dental service to book              |
+| `fecha`           | DateTime | Desired appointment date                      |
+| `horaSeleccionada`| String   | Time in 12-hour format, e.g. `"10:00 AM"`     |
+
+**Request body sent to server**
+
+| Field        | Type   | Description                                  |
+| ------------ | ------ | -------------------------------------------- |
+| `id_servicio`| int    | Service ID                                   |
+| `fecha`      | String | Date formatted as `YYYY-MM-DD`               |
+| `hora`       | String | Time in 24-hour format (converted internally)|
+
+**Return value**
+
+| Key       | Type   | Description                                       |
+| --------- | ------ | ------------------------------------------------- |
+| `success` | bool   | `true` on HTTP 200 or 201                         |
+| `message` | String | Server message (may include business-rule errors) |
+
+**Example**
+
+```dart
+final result = await CitasService.agendarNuevaCita(
+  token,
+  3,                        // idServicio for "Limpieza dental"
+  DateTime(2025, 8, 20),
+  '02:30 PM',
+);
+
+if (result['success'] == true) {
+  Navigator.pop(context);
+} else {
+  showDialog(/* show result['message'] */);
+}
+```
+
+---
+
+### `obtenerDiasBloqueados`
+
+Returns both specific blocked dates and closed weekdays so the calendar UI can disable those cells.
+
+```dart
+static Future<Map<String, dynamic>> obtenerDiasBloqueados(String token) async
+```
+
+**HTTP** — `GET /api/dias-bloqueados`
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value**
+
+| Key          | Type          | Description                                                      |
+| ------------ | ------------- | ---------------------------------------------------------------- |
+| `fechas`     | List\<String> | Specific blocked dates as `"YYYY-MM-DD"` strings                 |
+| `dias_semana`| List\<int>    | ISO weekday numbers for closed days (e.g. `[6, 7]` = Sat & Sun) |
+
+**Example**
+
+```dart
+final bloqueados = await CitasService.obtenerDiasBloqueados(token);
+
+final List<String> fechasBloqueadas = bloqueados['fechas'];
+final List<int> diasCerrados = bloqueados['dias_semana'];
+
+// Use these lists to disable cells in a TableCalendar widget
+```
+
+---
+
+## Private helper
+
+### `_convertirHoraMilitar`
+
+Converts a 12-hour AM/PM string to a zero-padded 24-hour string. Used internally by `reagendarCita` and `agendarNuevaCita` before sending the `hora` field to the API.
+
+```dart
+static String _convertirHoraMilitar(String horaAmPm) {
+  int horas = int.parse(horaAmPm.split(":")[0]);
+  String minutos = horaAmPm.split(":")[1].substring(0, 2);
+  String amPm = horaAmPm.split(" ")[1];
+
+  if (amPm == "PM" && horas != 12) {
+    horas += 12;
+  } else if (amPm == "AM" && horas == 12) {
+    horas = 0;
+  }
+  return "${horas.toString().padLeft(2, '0')}:$minutos";
+}
+```
+
+| Input        | Output  |
+| ------------ | ------- |
+| `"10:30 AM"` | `"10:30"` |
+| `"12:00 PM"` | `"12:00"` |
+| `"02:00 PM"` | `"14:00"` |
+| `"12:00 AM"` | `"00:00"` |
+
+<Tip>
+  You do not need to call `_convertirHoraMilitar` yourself. Pass the display string (as shown in `obtenerHorariosDisponibles`) directly to `agendarNuevaCita` or `reagendarCita`.
+</Tip>

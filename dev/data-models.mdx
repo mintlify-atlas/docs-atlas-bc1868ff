@@ -1,0 +1,273 @@
+---
+title: "Data models"
+description: "Dart model classes used in DentalConnect, including field definitions and fromJson parsing logic."
+---
+
+All model classes live under `lib/models/`. Each model has a `fromJson` factory constructor that parses the Laravel API response into a typed Dart object.
+
+---
+
+## CitaModel
+
+Represents a patient appointment. Defined in `lib/models/cita_model.dart`.
+
+```dart
+class CitaModel {
+  final int id;
+  final DateTime fechaHoraInicio;
+  final String estadoCita;
+  final String motivo;
+  final String nombreDoctor;
+  final String nombreServicio;
+  final bool haSidoReagendada;
+  final String tipsHigiene;
+  final String cuidados;
+
+  CitaModel({
+    required this.id,
+    required this.fechaHoraInicio,
+    required this.estadoCita,
+    required this.motivo,
+    required this.nombreDoctor,
+    required this.nombreServicio,
+    this.haSidoReagendada = false,
+    this.tipsHigiene = "",
+    this.cuidados = "",
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `id` | `int` | — | Appointment ID (`id` or `id_cita` from JSON). |
+| `fechaHoraInicio` | `DateTime` | — | Start date and time, parsed from `fecha_hora_inicio`. |
+| `estadoCita` | `String` | `'pendiente'` | Appointment status. Values: `pendiente`, `confirmada`. |
+| `motivo` | `String` | `'Consulta'` | Reason for the appointment. |
+| `nombreDoctor` | `String` | `'Dr. Asignado'` | Formatted doctor name. |
+| `nombreServicio` | `String` | — | Service or treatment name. |
+| `haSidoReagendada` | `bool` | `false` | `true` if the appointment has a reschedule request pending. |
+| `tipsHigiene` | `String` | `""` | URL to a hygiene tips PDF (`tips_pdf_url`). |
+| `cuidados` | `String` | `""` | URL to a post-treatment care PDF (`cuidados_pdf_url`). |
+
+### fromJson parsing notes
+
+**Doctor name resolution** — `fromJson` builds `nombreDoctor` with the following priority:
+
+1. `json['doctor']['usuario']['nombre']` + `json['doctor']['usuario']['apellido_paterno']` — nested API structure, prefixed with `"Dr. "`.
+2. `json['nombre_doctor']` — flat fallback field.
+3. `'Dr. Asignado'` — hard-coded default.
+
+**Service name resolution** — `nombreServicio` uses:
+
+1. `json['detalles'][0]['servicio']['nombre_servicio']` — first detail entry.
+2. `json['nombre_servicio']` — flat fallback.
+3. `json['motivo']` — appointment reason as a last resort.
+
+**Reschedule flag** — `haSidoReagendada` is `true` when `json['notas']` contains the string `'SOLICITUD DE REAGENDA'`:
+
+```dart
+haSidoReagendada:
+    json['notas'] != null &&
+    json['notas'].toString().contains('SOLICITUD DE REAGENDA'),
+```
+
+---
+
+## ClinicaModel
+
+Represents the dental clinic. Defined in `lib/models/clinica_model.dart`.
+
+```dart
+class ClinicaModel {
+  final String nombre;
+  final String direccion;
+  final String telefono;
+  final String email;
+  final String imagenUrl;
+  final List<Map<String, dynamic>> horariosLista;
+
+  ClinicaModel({
+    required this.nombre,
+    required this.direccion,
+    required this.telefono,
+    required this.email,
+    required this.horariosLista,
+    required this.imagenUrl,
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `nombre` | `String` | `'SAKARI Dental Connect'` | Clinic display name (`nombre_comercial` or `nombre`). |
+| `direccion` | `String` | `'Tehuacán, Puebla'` | Full address (`direccion_completa` or `direccion`). |
+| `telefono` | `String` | `'2381234567'` | Contact phone (`numero_telefono` or `telefono`). |
+| `email` | `String` | `'contacto@sakaridental.com'` | Contact email. |
+| `imagenUrl` | `String` | Unsplash fallback URL | Clinic photo URL (`imagen_url` or `foto_clinica`). |
+| `horariosLista` | `List<Map<String, dynamic>>` | `[]` | Processed schedule entries (see below). |
+
+### horariosLista structure
+
+Each entry in `horariosLista` is a map with:
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `dia` | `String` | Day name in Spanish (e.g., `'Lunes'`, `'Domingo'`). |
+| `horas` | `String` | Time range (e.g., `'09:00 - 18:00'`) or `'Cerrado'`. |
+| `esCerrado` | `bool` | `true` if the clinic is closed on that day. |
+
+Day numbering follows `0 = Sunday`, `1 = Monday`, … `6 = Saturday`. Hours are trimmed to `HH:MM` from the full `HH:MM:SS` stored in the database.
+
+---
+
+## Doctor
+
+Represents a dentist. Defined in `lib/models/doctor_model.dart`.
+
+<Note>
+  The Dart class is named `Doctor`, not `DoctorModel`.
+</Note>
+
+```dart
+class Doctor {
+  final int id;
+  final String nombreCompleto;
+  final String cedula;
+  final String especialidad;
+  final String telefono;
+  final String sobreMi;
+  final String? fotoPerfilUrl;
+
+  Doctor({
+    required this.id,
+    required this.nombreCompleto,
+    required this.cedula,
+    required this.especialidad,
+    required this.telefono,
+    required this.sobreMi,
+    this.fotoPerfilUrl,
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Nullable | Default | Description |
+|-------|------|----------|---------|-------------|
+| `id` | `int` | No | `0` | Doctor ID (`id_doctor`). |
+| `nombreCompleto` | `String` | No | `'Doctor'` | Full name. |
+| `cedula` | `String` | No | `'Sin registro'` | Professional license number. |
+| `especialidad` | `String` | No | `'Odontología General'` | Dental specialty. |
+| `telefono` | `String` | No | `'No especificado'` | Contact phone. |
+| `sobreMi` | `String` | No | `'Sin descripción.'` | Biography or description. |
+| `fotoPerfilUrl` | `String?` | Yes | `null` | Profile photo URL (`foto_perfil`). |
+
+---
+
+## PagoModel
+
+Represents a payment record. Defined in `lib/models/pago_model.dart`.
+
+```dart
+class PagoModel {
+  final int id;
+  final String concepto;
+  final double monto;
+  final DateTime fecha;
+  final String estado;
+
+  PagoModel({
+    required this.id,
+    required this.concepto,
+    required this.monto,
+    required this.fecha,
+    required this.estado,
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `id` | `int` | `0` | Payment ID (`id_ingreso` or `id`). |
+| `concepto` | `String` | `'Abono a tratamiento'` | Payment concept or method (`metodo_pago` or `concepto`). |
+| `monto` | `double` | `0.0` | Payment amount, parsed safely with `double.tryParse`. |
+| `fecha` | `DateTime` | current time | Payment date (`created_at` or `fecha`). |
+| `estado` | `String` | `'pagado'` | Always `'pagado'` — records from the income table are already confirmed payments. |
+
+---
+
+## TratamientoModel
+
+Represents a dental treatment or service. Defined in `lib/models/tratamiento_model.dart`.
+
+```dart
+class TratamientoModel {
+  final int id;
+  final String nombre;
+  final double precio;
+  final String categoria;
+
+  TratamientoModel({
+    required this.id,
+    required this.nombre,
+    required this.precio,
+    required this.categoria,
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `id` | `int` | `0` | Service ID (`id_servicio`). |
+| `nombre` | `String` | `'Servicio'` | Service name (`nombre_servicio`). |
+| `precio` | `double` | `0.0` | Base price (`precio_base`), parsed with `double.parse`. |
+| `categoria` | `String` | `'General'` | Service category. |
+
+---
+
+## PublicidadModel
+
+Represents an active promotional banner. Defined in `lib/models/publicidad_model.dart`.
+
+```dart
+class PublicidadModel {
+  final int id;
+  final String titulo;
+  final String descripcion;
+  final String imagenUrl;
+
+  PublicidadModel({
+    required this.id,
+    required this.titulo,
+    required this.descripcion,
+    required this.imagenUrl,
+  });
+  // ...
+}
+```
+
+### Fields
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `id` | `int` | `0` | Promotion ID (`id` or `id_publicidad`), parsed safely to handle string values from the API. |
+| `titulo` | `String` | `'Promoción Especial'` | Promotion title (`titulo` or `titulo_promocion`). |
+| `descripcion` | `String` | `'¡Aprovecha esta oferta en nuestra clínica!'` | Promotion description (`descripcion` or `descripcion_promocion`). |
+| `imagenUrl` | `String` | `""` | URL to the promotion banner image (`imagen_url`). |
+
+<Note>
+  The `id` field uses a custom `parseId` helper inside `fromJson` to safely handle cases where the API returns the ID as a string rather than an integer.
+</Note>

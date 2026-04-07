@@ -1,0 +1,100 @@
+---
+title: "Treatments service"
+description: "Fetch the dental service catalog and a patient's active treatment plans via TratamientosService."
+---
+
+`TratamientosService` is a static class in `lib/services/tratamientos_service.dart`. It provides two methods: one to load the full catalog of dental services available for booking, and one to load the treatment plans currently active for the authenticated patient. Both methods require a bearer token.
+
+## Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+---
+
+## Methods
+
+### `obtenerCatalogo`
+
+Fetches the complete list of dental services (treatments) offered by the clinic. Used to populate service selection screens when booking a new appointment.
+
+```dart
+static Future<List<TratamientoModel>> obtenerCatalogo(String token) async
+```
+
+**HTTP** — `GET /api/tratamientos`
+
+<Note>
+  This is the treatment catalog endpoint. The `publicApiSurface` in the analysis references this as `/api/tratamientos/catalogo` but the actual service calls `/api/tratamientos` directly.
+</Note>
+
+**Parameters**
+
+| Parameter | Type   | Description                        |
+| --------- | ------ | ---------------------------------- |
+| `token`   | String | Patient bearer token (Sanctum)     |
+
+**Return value** — `List<TratamientoModel>`: all treatment records mapped from the server's JSON array. Returns an empty list on error or non-200 status.
+
+<Note>
+  This endpoint is protected by Laravel Sanctum. A valid token must be present or the server returns a 401.
+</Note>
+
+**Example**
+
+```dart
+final catalogo = await TratamientosService.obtenerCatalogo(token);
+
+// Populate a list view or chip selector:
+for (final tratamiento in catalogo) {
+  print('${tratamiento.id} — ${tratamiento.nombre}');
+}
+```
+
+---
+
+### `obtenerTratamientosActivos`
+
+Fetches the treatment plans that are currently in progress for the authenticated patient. Used by the treatments screen to show progress, pending steps, or upcoming sessions.
+
+```dart
+static Future<List<Map<String, dynamic>>> obtenerTratamientosActivos(
+  String token,
+) async
+```
+
+**HTTP** — `GET /api/tratamientos-activos`
+
+<Note>
+  This endpoint path is `/api/tratamientos-activos` (with a hyphen), not `/api/tratamientos/activos`.
+</Note>
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value** — `List<Map<String, dynamic>>`: the items from the server's `data` array as raw maps. Returns an empty list on error.
+
+<Info>
+  Unlike `obtenerCatalogo`, which returns typed `TratamientoModel` objects, this method returns raw maps. Access fields directly by key (e.g. `tratamiento['nombre']`, `tratamiento['progreso']`).
+</Info>
+
+**Example**
+
+```dart
+final activos = await TratamientosService.obtenerTratamientosActivos(token);
+
+for (final plan in activos) {
+  print('Treatment: ${plan['nombre']}, status: ${plan['estado']}');
+}
+```
+
+---
+
+## Related model
+
+Both methods depend on `TratamientoModel`, defined in `lib/models/tratamiento_model.dart`. Refer to the [Data Models](/dev/data-models) page for field definitions.

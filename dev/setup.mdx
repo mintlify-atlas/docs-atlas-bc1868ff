@@ -1,0 +1,199 @@
+---
+title: "Local setup"
+description: "Set up your local development environment to contribute to DentalConnect."
+---
+
+This guide walks you through getting the DentalConnect Flutter app running on your machine.
+
+## Prerequisites
+
+Before you begin, install the following tools:
+
+- **Flutter SDK** `^3.10.7` — [flutter.dev/docs/get-started/install](https://flutter.dev/docs/get-started/install)
+- **Dart SDK** — bundled with Flutter; no separate installation needed
+- **IDE** — Android Studio or VS Code with the [Flutter extension](https://marketplace.visualstudio.com/items?itemName=Dart-Code.flutter)
+- **Platform tools** — Android SDK (for Android) or Xcode (for iOS/macOS)
+
+<Note>
+  Run `flutter doctor` after installing Flutter to verify your environment. Fix any issues it reports before continuing.
+</Note>
+
+## Setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/DazjoVaztru/Sakari.git
+    cd Sakari
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Fetch all Dart packages declared in `pubspec.yaml`:
+
+    ```bash
+    flutter pub get
+    ```
+
+    Key runtime dependencies installed:
+
+    | Package | Version | Purpose |
+    |---|---|---|
+    | `flutter_localizations` | SDK | Spanish locale support for screen readers |
+    | `http` | `^1.6.0` | REST API calls |
+    | `url_launcher` | `^6.3.2` | Open maps and external URLs |
+    | `shared_preferences` | `^2.5.4` | Persist auth token locally |
+    | `image_picker` | `^1.2.1` | Profile photo upload |
+  </Step>
+
+  <Step title="Run the app">
+    Connect a device or start an emulator, then:
+
+    ```bash
+    flutter run
+    ```
+
+    To target a specific device:
+
+    ```bash
+    flutter run -d chrome       # Web
+    flutter run -d android      # Android emulator or device
+    flutter run -d ios          # iOS simulator or device
+    ```
+
+    <Tip>
+      Run `flutter devices` to list all connected and available devices.
+    </Tip>
+  </Step>
+</Steps>
+
+## Backend
+
+The app connects to a hosted backend — no local backend setup is needed for frontend development.
+
+```
+https://proyectosakaridentalconnect-production.up.railway.app/api
+```
+
+All API calls in `lib/services/` point to this base URL. If you need to work against a different environment, update the base URL constant in the relevant service files.
+
+## Running tests
+
+```bash
+flutter test
+```
+
+Tests live in the `test/` directory. Flutter uses the `flutter_test` SDK package, which is already declared as a dev dependency.
+
+## Linting
+
+The project uses `flutter_lints` with the default `flutter.yaml` rule set, configured in `analysis_options.yaml`:
+
+```yaml
+include: package:flutter_lints/flutter.yaml
+```
+
+Run the analyzer:
+
+```bash
+flutter analyze
+```
+
+Fix all analyzer warnings before submitting a pull request. Individual rules can be suppressed per-line with `// ignore: rule_name` or per-file with `// ignore_for_file: rule_name`.
+
+## Assets and icons
+
+App icons and splash screen are generated from `assets/dentalconnect.png` using two dev packages. You do not need to regenerate them unless you change the source image.
+
+<AccordionGroup>
+  <Accordion title="Regenerate app icons">
+    App icons are configured in `pubspec.yaml` under the `flutter_launcher_icons` key and generated with:
+
+    ```bash
+    dart run flutter_launcher_icons
+    ```
+
+    Configuration:
+
+    ```yaml
+    flutter_launcher_icons:
+      android: "launcher_icon"
+      ios: true
+      web:
+        generate: true
+        image_path: "assets/dentalconnect.png"
+      image_path: "assets/dentalconnect.png"
+      adaptive_icon_background: "#FFFFFF"
+      adaptive_icon_foreground: "assets/dentalconnect.png"
+    ```
+  </Accordion>
+
+  <Accordion title="Regenerate splash screen">
+    The native splash screen is configured under `flutter_native_splash` in `pubspec.yaml`:
+
+    ```bash
+    dart run flutter_native_splash:create
+    ```
+
+    Configuration:
+
+    ```yaml
+    flutter_native_splash:
+      color: "#FFFFFF"
+      image: assets/dentalconnect.png
+      android_12:
+        color: "#FFFFFF"
+        image: assets/dentalconnect.png
+      android: true
+      ios: true
+      web: false
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Supported platforms
+
+DentalConnect targets six platforms:
+
+| Platform | Status |
+|---|---|
+| Android | Supported |
+| iOS | Supported |
+| Web | Supported |
+| Linux | Supported |
+| macOS | Supported |
+| Windows | Supported |
+
+<Warning>
+  iOS and macOS builds require a Mac with Xcode installed. Android builds require the Android SDK. Web builds require Chrome.
+</Warning>
+
+## Build commands
+
+### Android
+
+```bash
+flutter build apk
+```
+
+For a split-ABI release (smaller download size):
+
+```bash
+flutter build apk --split-per-abi
+```
+
+### iOS
+
+```bash
+flutter build ios
+```
+
+An Apple Developer account and code-signing certificate are required to distribute iOS builds.
+
+## Common issues
+
+**`flutter pub get` fails** — Verify your Flutter SDK version with `flutter --version`. The project requires `^3.10.7`.
+
+**`flutter analyze` reports warnings** — Fix all warnings before opening a pull request; the linter runs in CI.
+
+**App cannot reach the backend** — Confirm you have network access to the Railway deployment URL. Check for any VPN or firewall rules blocking outbound HTTPS.

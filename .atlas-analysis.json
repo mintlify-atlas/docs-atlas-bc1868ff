@@ -1,0 +1,101 @@
+{
+  "projectType": "saas",
+  "projectName": "DentalConnect",
+  "projectDescription": "A Flutter mobile app that connects dental clinic patients with their appointments, treatments, payments, and clinic information through a unified patient portal.",
+  "theme": "almond",
+  "primaryColor": "#3dcffc",
+  "lightColor": "#0b5b9c",
+  "darkColor": "#ffffff",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Getting Started",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["introduction", "getting-started/installation", "getting-started/first-login"]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/dashboard",
+              "features/appointments",
+              "features/treatments",
+              "features/payments",
+              "features/clinic-info"
+            ]
+          },
+          {
+            "group": "Account",
+            "pages": [
+              "account/registration",
+              "account/profile",
+              "account/password-recovery"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Developer Guide",
+        "groups": [
+          {
+            "group": "Architecture",
+            "pages": [
+              "dev/project-structure",
+              "dev/backend-api",
+              "dev/data-models"
+            ]
+          },
+          {
+            "group": "Services",
+            "pages": [
+              "dev/services/auth-service",
+              "dev/services/appointments-service",
+              "dev/services/treatments-service",
+              "dev/services/payments-service",
+              "dev/services/clinic-service"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "dev/setup",
+              "dev/accessibility"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Patient login and account activation",
+    "Appointment booking with calendar and time slot selection",
+    "Appointment confirmation and rescheduling (once per appointment)",
+    "Treatment catalog with service browsing and appointment scheduling",
+    "Payment tracking with balance, history, and receipt upload",
+    "Dental clinic info with hours, address, and Google Maps integration",
+    "Patient profile management with photo upload",
+    "Promotional banners on the home dashboard",
+    "Full accessibility support (TalkBack/VoiceOver) in Spanish"
+  ],
+  "publicApiSurface": [
+    "POST /api/login",
+    "POST /api/activar",
+    "POST /api/auth/forgot-password",
+    "GET /api/paciente/perfil",
+    "POST /api/paciente/perfil/actualizar",
+    "POST /api/paciente/perfil/password",
+    "POST /api/paciente/perfil/foto",
+    "GET /api/citas-proximas",
+    "POST /api/citas/{id}/confirmar",
+    "POST /api/citas/{id}/reagendar",
+    "POST /api/agendar-cita",
+    "GET /api/horas-disponibles?fecha={fecha}",
+    "GET /api/dias-bloqueados",
+    "GET /api/clinica",
+    "GET /api/tratamientos/catalogo",
+    "GET /api/tratamientos/activos",
+    "GET /api/pagos/estado-cuenta",
+    "GET /api/publicidad/activas"
+  ]
+}

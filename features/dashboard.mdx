@@ -1,0 +1,82 @@
+---
+title: "Dashboard"
+description: "Your home screen in DentalConnect — showing your next appointment, clinic promotions, and quick access to key resources."
+---
+
+The dashboard is the first screen you see after logging in. It gives you a snapshot of your upcoming appointment, active clinic promotions, and shortcuts to helpful resources.
+
+## Greeting and patient name
+
+At the top of the screen you'll see a personalized greeting using your first name — for example, "Hola, María 👋". Below it, a subtitle reads "¿Cómo está tu sonrisa hoy?" The greeting text pulls your full name from your patient profile automatically.
+
+Your profile photo or a default avatar appears in the top-right corner. Tapping it opens your settings and profile screen.
+
+## Promotional banners
+
+Below the greeting, a horizontal scrollable carousel displays active promotions from the clinic. Each banner shows:
+
+- A background image (or a gradient if no image is set)
+- A **title** for the promotion
+- A **description** (up to three lines)
+
+Swipe left or right to browse through all active promotions. If no promotions are currently active, this section is not shown.
+
+## Tu Próxima Cita (Your Next Appointment)
+
+This section displays your single most upcoming appointment — the one with the earliest future date and time.
+
+<CardGroup cols={2}>
+  <Card title="Date and time" icon="calendar">
+    Shown as the day, full month name in Spanish, and year — for example, "15 de Marzo, 2025" with the time below it in AM/PM format.
+  </Card>
+  <Card title="Status badge" icon="tag">
+    A colored badge shows the appointment status. **CONFIRMADA** (confirmed) appears in green. **PENDIENTE** (pending) appears in orange.
+  </Card>
+  <Card title="Service name" icon="tooth">
+    The dental service booked for the appointment is shown under a "Tratamiento a realizar:" label.
+  </Card>
+  <Card title="Doctor name" icon="user-stethoscope">
+    The assigned doctor's name is pulled from the appointment record. If no doctor is assigned yet, it shows "Dr. Asignado".
+  </Card>
+</CardGroup>
+
+### Confirming an appointment
+
+If your appointment status is **pendiente**, two action buttons appear at the bottom of the appointment card:
+
+- **Confirmar** — tap this to confirm your attendance. The status badge updates to **CONFIRMADA** immediately after a successful response.
+- **Reagendar** — tap this to reschedule the appointment to a different date and time.
+
+<Note>
+The **Confirmar** and **Reagendar** buttons only appear when the appointment status is not already "confirmada". Once confirmed, the buttons are hidden.
+</Note>
+
+If you have no upcoming appointments, the card shows "No tienes citas próximas" with a suggestion to contact the clinic to schedule your next visit.
+
+## Quick Actions (Acciones Rápidas)
+
+Below the appointment card, the **Acciones Rápidas** section provides shortcuts that appear based on your current appointment data:
+
+| Action | Description |
+|--------|-------------|
+| **Higiene** | Opens a PDF with oral hygiene tips attached to your upcoming appointment. Only visible when a hygiene PDF URL is available. |
+| **Cuidados** | Opens a PDF with post-treatment care instructions. Only visible when a care PDF URL is available. |
+| **Ubicación** | Opens Google Maps with the clinic's address pre-loaded so you can get directions. Always visible. |
+
+Tap any action icon to launch the corresponding resource. If a PDF cannot be opened, a brief error message appears on screen.
+
+## Navigation drawer
+
+Swipe from the left edge of the screen or tap the menu icon in the top-left corner to open the navigation drawer. The drawer shows your name, email address, and profile photo at the top.
+
+The drawer links to all main sections of the app:
+
+| Menu item | Destination |
+|-----------|-------------|
+| Inicio | Returns to the dashboard |
+| Clínica | Clinic information and hours |
+| Dentista | Your dentist's profile |
+| Tratamiento | Treatment catalog and active treatments |
+| Pagos | Payment history and account balance |
+| Configuración | Profile and app settings |
+| Cerrar Sesión | Logs you out and returns to the login screen |

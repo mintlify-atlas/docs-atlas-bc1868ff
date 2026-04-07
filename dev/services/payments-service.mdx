@@ -1,0 +1,106 @@
+---
+title: "Payments service"
+description: "Retrieve account balance, payment history, and upload payment receipts via PagosService."
+---
+
+`PagosService` is a static class in `lib/services/pagos_service.dart`. It provides two methods: one to fetch the patient's full account statement (totals and payment history), and one to upload a payment receipt for a specific charge.
+
+## Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+---
+
+## Methods
+
+### `obtenerEstadoCuenta`
+
+Returns the patient's account statement, including outstanding balances and a transaction history.
+
+```dart
+static Future<Map<String, dynamic>> obtenerEstadoCuenta(String token) async
+```
+
+**HTTP** — `GET /api/estado-cuenta`
+
+**Parameters**
+
+| Parameter | Type   | Description          |
+| --------- | ------ | -------------------- |
+| `token`   | String | Patient bearer token |
+
+**Return value** — `Map<String, dynamic>`: the contents of the server's `data` field when `success == true`. Returns an empty map on error or non-200 status.
+
+Keys used by `PaymentsScreen` (as read from the response):
+
+| Key             | Type   | Description                              |
+| --------------- | ------ | ---------------------------------------- |
+| `total_cargos`  | String | Total amount charged to the patient      |
+| `total_abonado` | String | Total amount paid by the patient         |
+| `historial`     | List   | Array of individual payment records      |
+
+**Example**
+
+```dart
+final estado = await PagosService.obtenerEstadoCuenta(token);
+
+final double totalCargos =
+    double.tryParse(estado['total_cargos']?.toString() ?? '0') ?? 0.0;
+final double totalAbonado =
+    double.tryParse(estado['total_abonado']?.toString() ?? '0') ?? 0.0;
+final List historial = estado['historial'] ?? [];
+
+print('Balance due: \$${totalCargos - totalAbonado}');
+```
+
+---
+
+### `subirComprobante`
+
+Triggers the upload flow for a payment receipt associated with a specific charge ID.
+
+```dart
+static Future<bool> subirComprobante(int idPago) async
+```
+
+**Parameters**
+
+| Parameter | Type | Description                               |
+| --------- | ---- | ----------------------------------------- |
+| `idPago`  | int  | ID of the payment record to attach to     |
+
+**Return value** — `bool`: `true` on success, `false` on any error.
+
+<Warning>
+  The current implementation of `subirComprobante` is a stub that simulates a 3-second upload delay and always returns `true`. It does not yet send the receipt file to the server or call an API endpoint. Integration with the image picker and a real upload endpoint is pending.
+</Warning>
+
+```dart
+static Future<bool> subirComprobante(int idPago) async {
+  try {
+    await Future.delayed(const Duration(seconds: 3));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+```
+
+**Example**
+
+```dart
+final uploaded = await PagosService.subirComprobante(idPago);
+
+if (uploaded) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Comprobante enviado')),
+  );
+}
+```
+
+<Tip>
+  When implementing the real upload, use `image_picker` to obtain a `File`, then build an `http.MultipartRequest` targeting the receipts endpoint, following the same pattern used in `AuthService.uploadProfileImage`.
+</Tip>

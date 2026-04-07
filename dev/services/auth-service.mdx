@@ -1,0 +1,293 @@
+---
+title: "Auth service"
+description: "Authentication, account management, and profile operations for the DentalConnect patient portal."
+---
+
+`AuthService` is a static class in `lib/services/auth_service.dart` that handles every operation related to patient identity: logging in, activating a new account, recovering a forgotten password, and reading or updating the patient's profile. All authenticated methods read a bearer token from `SharedPreferences` with the key `'token'`.
+
+## Base URL
+
+```dart
+static const String baseUrl =
+    'https://proyectosakaridentalconnect-production.up.railway.app/api';
+```
+
+<Note>
+  `forgotPassword` is the only method that targets a different host. It calls a separate Node.js service at `https://dentalconnectapi-production.up.railway.app`.
+</Note>
+
+## Token storage
+
+After a successful login, store the returned `access_token` in `SharedPreferences` under the key `'token'`. All subsequent authenticated calls read from that key automatically.
+
+```dart
+final prefs = await SharedPreferences.getInstance();
+await prefs.setString('token', result['access_token']);
+```
+
+---
+
+## Methods
+
+### `login`
+
+Authenticates a patient with email and password.
+
+```dart
+static Future<Map<String, dynamic>> login(
+  String email,
+  String password,
+) async
+```
+
+**HTTP** — `POST /api/login`
+
+**Request body**
+
+| Field      | Type   | Description            |
+| ---------- | ------ | ---------------------- |
+| `email`    | String | Patient e-mail address |
+| `password` | String | Account password       |
+
+**Return value**
+
+| Key            | Type                  | Present when        |
+| -------------- | --------------------- | ------------------- |
+| `success`      | bool                  | Always              |
+| `message`      | String                | Always              |
+| `access_token` | String                | `success == true`   |
+| `data`         | Map\<String, dynamic> | `success == true`   |
+| `user`         | Map\<String, dynamic> | `success == true`   |
+
+**Example**
+
+```dart
+final result = await AuthService.login('patient@email.com', 'secret');
+
+if (result['success'] == true) {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('token', result['access_token']);
+  // Navigate to home screen
+} else {
+  // Show result['message'] to the user
+}
+```
+
+---
+
+### `activarCuenta`
+
+Activates a pre-registered patient account by supplying their e-mail, phone number, and a new password.
+
+```dart
+static Future<Map<String, dynamic>> activarCuenta(
+  String email,
+  String telefono,
+  String password,
+) async
+```
+
+**HTTP** — `POST /api/activar`
+
+**Request body**
+
+| Field      | Type   | Description                      |
+| ---------- | ------ | -------------------------------- |
+| `email`    | String | Patient e-mail address           |
+| `telefono` | String | Phone number registered in clinic|
+| `password` | String | New password to set              |
+
+**Return value**
+
+| Key       | Type   | Description                                  |
+| --------- | ------ | -------------------------------------------- |
+| `success` | bool   | `true` on HTTP 200 or 201                    |
+| `message` | String | Human-readable result from the server        |
+
+**Example**
+
+```dart
+final result = await AuthService.activarCuenta(
+  'patient@email.com',
+  '5551234567',
+  'newPassword123',
+);
+
+if (result['success'] == true) {
+  // Redirect to login
+}
+```
+
+---
+
+### `forgotPassword`
+
+Sends a password-reset e-mail through the Node.js microservice.
+
+```dart
+static Future<Map<String, dynamic>> forgotPassword(String email) async
+```
+
+**HTTP** — `POST https://dentalconnectapi-production.up.railway.app/api/auth/forgot-password`
+
+<Warning>
+  This method calls a different backend host than the rest of the service. Ensure the Node.js service is reachable before calling this in production.
+</Warning>
+
+**Request body**
+
+| Field   | Type   | Description            |
+| ------- | ------ | ---------------------- |
+| `email` | String | Patient e-mail address |
+
+**Return value**
+
+| Key       | Type   | Description                          |
+| --------- | ------ | ------------------------------------ |
+| `success` | bool   | `true` on HTTP 200                   |
+| `message` | String | Confirmation or error text from Node |
+
+**Example**
+
+```dart
+final result = await AuthService.forgotPassword('patient@email.com');
+
+ScaffoldMessenger.of(context).showSnackBar(
+  SnackBar(content: Text(result['message'])),
+);
+```
+
+---
+
+### `getProfile`
+
+Fetches the authenticated patient's profile. Reads the token from `SharedPreferences` internally.
+
+```dart
+static Future<Map<String, dynamic>> getProfile() async
+```
+
+**HTTP** — `GET /api/paciente/perfil`
+
+**Headers** — `Authorization: Bearer <token>` (read from `SharedPreferences`)
+
+**Return value**
+
+Returns the raw decoded JSON body from the server, which typically contains the patient's personal data. On error, returns `{'success': false, 'message': '...'}`.
+
+**Example**
+
+```dart
+final profile = await AuthService.getProfile();
+// profile contains fields like name, email, phone, etc.
+```
+
+---
+
+### `updateProfile`
+
+Updates the authenticated patient's profile fields.
+
+```dart
+static Future<Map<String, dynamic>> updateProfile(
+  Map<String, dynamic> data,
+) async
+```
+
+**HTTP** — `POST /api/paciente/perfil/actualizar`
+
+**Headers** — `Authorization: Bearer <token>` (read from `SharedPreferences`)
+
+**Parameters**
+
+| Parameter | Type                  | Description                                    |
+| --------- | --------------------- | ---------------------------------------------- |
+| `data`    | Map\<String, dynamic> | Key-value pairs of fields to update. The app currently only sends `direccion`. |
+
+<Note>
+  In `SettingsScreen`, only the patient's address is editable. The method accepts a generic map, but the current app only sends `{'direccion': '...'}`. Fields such as name, email, and phone are managed by the clinic and are not updated from the app.
+</Note>
+
+**Example**
+
+```dart
+final result = await AuthService.updateProfile({
+  'direccion': 'Av. Reforma 123, Col. Centro, Tehuacán, Puebla',
+});
+```
+
+---
+
+### `updatePassword`
+
+Changes the patient's password by verifying their current one first.
+
+```dart
+static Future<Map<String, dynamic>> updatePassword(
+  String currentPassword,
+  String newPassword,
+) async
+```
+
+**HTTP** — `POST /api/paciente/perfil/password`
+
+**Headers** — `Authorization: Bearer <token>` (read from `SharedPreferences`)
+
+**Request body**
+
+| Field              | Type   | Description         |
+| ------------------ | ------ | ------------------- |
+| `current_password` | String | Current password    |
+| `new_password`     | String | Desired new password|
+
+**Example**
+
+```dart
+final result = await AuthService.updatePassword('oldPass', 'newPass');
+
+if (result['success'] == true) {
+  // Show success message
+}
+```
+
+---
+
+### `uploadProfileImage`
+
+Uploads a profile photo as a multipart form request.
+
+```dart
+static Future<Map<String, dynamic>> uploadProfileImage(File imagen) async
+```
+
+**HTTP** — `POST /api/paciente/perfil/foto` (multipart/form-data)
+
+**Headers** — `Authorization: Bearer <token>` (read from `SharedPreferences`)
+
+**Form field** — `foto_perfil`: the image file
+
+**Return value**
+
+| Key       | Type                  | Present when      |
+| --------- | --------------------- | ----------------- |
+| `success` | bool                  | Always            |
+| `message` | String                | Always            |
+| `data`    | Map\<String, dynamic> | `success == true` |
+
+<Tip>
+  Use `image_picker` to let the patient select or capture a photo before passing the resulting `File` to this method.
+</Tip>
+
+**Example**
+
+```dart
+final picker = ImagePicker();
+final picked = await picker.pickImage(source: ImageSource.gallery);
+
+if (picked != null) {
+  final result = await AuthService.uploadProfileImage(File(picked.path));
+  if (result['success'] == true) {
+    // Refresh the profile UI
+  }
+}
+```

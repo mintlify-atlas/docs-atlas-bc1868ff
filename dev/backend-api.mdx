@@ -1,0 +1,417 @@
+---
+title: "Backend API"
+description: "REST API reference for the DentalConnect Laravel and Node.js backends, including all endpoints, authentication, and request/response formats."
+---
+
+## Overview
+
+DentalConnect communicates with two backend services:
+
+<CardGroup cols={2}>
+  <Card title="Laravel API" icon="server">
+    Primary backend. Handles authentication, appointments, clinic data, treatments, payments, and promotions.
+
+    **Base URL:** `https://proyectosakaridentalconnect-production.up.railway.app/api`
+  </Card>
+  <Card title="Node.js API" icon="envelope">
+    Password recovery only. Sends reset emails via this separate service.
+
+    **Base URL:** `https://dentalconnectapi-production.up.railway.app/api`
+  </Card>
+</CardGroup>
+
+## Authentication
+
+The app uses **Laravel Sanctum** Bearer token authentication.
+
+<Steps>
+  <Step title="Obtain a token">
+    Call `POST /api/login` with the patient's email and password. A successful response includes an `access_token` string.
+  </Step>
+  <Step title="Store the token">
+    Persist the token using `SharedPreferences` under the key `token`.
+  </Step>
+  <Step title="Send the token">
+    Include the token in the `Authorization` header of every authenticated request:
+
+    ```
+    Authorization: Bearer {token}
+    ```
+  </Step>
+</Steps>
+
+### Standard request headers
+
+All requests must include:
+
+```
+Content-Type: application/json
+Accept: application/json
+```
+
+Authenticated requests additionally require:
+
+```
+Authorization: Bearer {token}
+```
+
+<Warning>
+  If `Accept: application/json` is omitted, Laravel may return an HTML error page instead of a JSON response. Always include this header.
+</Warning>
+
+---
+
+## Auth endpoints
+
+These endpoints do not require a Bearer token.
+
+### POST /api/login
+
+Authenticates a patient and returns a Sanctum access token.
+
+**Request body**
+
+<ParamField body="email" type="string" required>
+  Patient email address.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Patient password.
+</ParamField>
+
+**Response**
+
+<ResponseField name="access_token" type="string">
+  Sanctum Bearer token. Store this in `SharedPreferences`.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  Additional patient session data.
+</ResponseField>
+
+<ResponseField name="user" type="object">
+  Authenticated user record.
+</ResponseField>
+
+```json
+{
+  "access_token": "1|abc123...",
+  "data": { ... },
+  "user": { ... }
+}
+```
+
+---
+
+### POST /api/activar
+
+Activates a patient account that was pre-created by clinic staff.
+
+**Request body**
+
+<ParamField body="email" type="string" required>
+  Patient email address.
+</ParamField>
+
+<ParamField body="telefono" type="string" required>
+  Patient phone number used to verify identity.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password to set for the account.
+</ParamField>
+
+**Response**
+
+<ResponseField name="message" type="string">
+  Confirmation message.
+</ResponseField>
+
+---
+
+### POST /api/auth/forgot-password
+
+<Note>
+  This endpoint is on the **Node.js API**, not the Laravel API. The full URL is `https://dentalconnectapi-production.up.railway.app/api/auth/forgot-password`.
+</Note>
+
+Sends a password reset email to the patient.
+
+**Request body**
+
+<ParamField body="email" type="string" required>
+  Patient email address to send the reset link to.
+</ParamField>
+
+**Response**
+
+<ResponseField name="message" type="string">
+  Confirmation that the email was sent.
+</ResponseField>
+
+---
+
+## Patient profile
+
+All profile endpoints require a Bearer token.
+
+### GET /api/paciente/perfil
+
+Returns the authenticated patient's profile.
+
+**Response**
+
+<ResponseField name="success" type="boolean">
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="paciente" type="object">
+  <Expandable title="paciente properties">
+    <ResponseField name="nombre_completo" type="string">
+      Full name.
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Email address.
+    </ResponseField>
+    <ResponseField name="telefono" type="string">
+      Phone number.
+    </ResponseField>
+    <ResponseField name="direccion" type="string">
+      Home address.
+    </ResponseField>
+    <ResponseField name="foto_perfil" type="string">
+      URL to the profile photo, or `null` if not set.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### POST /api/paciente/perfil/actualizar
+
+Updates the patient's home address.
+
+**Request body**
+
+<ParamField body="direccion" type="string" required>
+  New home address.
+</ParamField>
+
+---
+
+### POST /api/paciente/perfil/password
+
+Changes the patient's password.
+
+**Request body**
+
+<ParamField body="current_password" type="string" required>
+  Current password for verification.
+</ParamField>
+
+<ParamField body="new_password" type="string" required>
+  New password to set.
+</ParamField>
+
+---
+
+### POST /api/paciente/perfil/foto
+
+Uploads a new profile photo. This is a **multipart/form-data** request, not JSON.
+
+**Form fields**
+
+<ParamField body="foto_perfil" type="file" required>
+  Image file selected via `image_picker`.
+</ParamField>
+
+<Tip>
+  Use `http.MultipartRequest` in Dart. Only the `Authorization` header is required — do not set `Content-Type` manually when sending multipart data.
+</Tip>
+
+---
+
+## Appointments
+
+All appointment endpoints require a Bearer token.
+
+### GET /api/citas-proximas
+
+Returns the patient's upcoming appointments ordered by date.
+
+**Response**
+
+<ResponseField name="success" type="boolean">
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="CitaModel[]">
+  Array of upcoming appointment objects. See [CitaModel](/dev/data-models#citamodel) for field definitions.
+</ResponseField>
+
+---
+
+### POST /api/agendar-cita
+
+Schedules a new appointment.
+
+**Request body**
+
+<ParamField body="id_servicio" type="number" required>
+  ID of the dental service from the treatment catalog.
+</ParamField>
+
+<ParamField body="fecha" type="string" required placeholder="YYYY-MM-DD">
+  Appointment date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="hora" type="string" required placeholder="HH:MM">
+  Appointment time in 24-hour `HH:MM` format (e.g., `14:30`).
+</ParamField>
+
+<Note>
+  The app receives times from the API in 12-hour AM/PM format (e.g., `"10:00 AM"`) and converts them to 24-hour format before sending this request.
+</Note>
+
+---
+
+### POST /api/citas/\{id\}/confirmar
+
+Confirms a pending appointment.
+
+**Path parameters**
+
+<ParamField path="id" type="number" required>
+  Appointment ID.
+</ParamField>
+
+No request body required.
+
+---
+
+### POST /api/citas/\{id\}/reagendar
+
+Requests rescheduling of an existing appointment.
+
+**Path parameters**
+
+<ParamField path="id" type="number" required>
+  Appointment ID.
+</ParamField>
+
+**Request body**
+
+<ParamField body="fecha" type="string" required placeholder="YYYY-MM-DD">
+  New appointment date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="hora" type="string" required placeholder="HH:MM">
+  New appointment time in 24-hour `HH:MM` format.
+</ParamField>
+
+<Note>
+  When the backend records a reschedule request, it appends `"SOLICITUD DE REAGENDA"` to the appointment's `notas` field. `CitaModel.haSidoReagendada` is derived from this flag.
+</Note>
+
+---
+
+### GET /api/horas-disponibles
+
+Returns available time slots for a given date.
+
+**Query parameters**
+
+<ParamField query="fecha" type="string" required placeholder="YYYY-MM-DD">
+  The date to check availability for.
+</ParamField>
+
+**Response**
+
+<ResponseField name="data" type="string[]">
+  Array of available time strings in 12-hour format, e.g., `["09:00 AM", "10:00 AM", "02:30 PM"]`.
+</ResponseField>
+
+---
+
+### GET /api/dias-bloqueados
+
+Returns dates and weekdays when the clinic is closed.
+
+**Response**
+
+<ResponseField name="success" type="boolean">
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="data properties">
+    <ResponseField name="fechas_bloqueadas" type="string[]">
+      Array of specific blocked dates in `YYYY-MM-DD` format (holidays, vacations).
+    </ResponseField>
+    <ResponseField name="dias_semana_cerrados" type="number[]">
+      Array of weekday numbers that are always closed. `0` = Sunday, `1` = Monday, … `6` = Saturday.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Other endpoints
+
+All require a Bearer token.
+
+### GET /api/clinicas-doctores
+
+Returns clinic information (and associated doctors). Response is deserialized into [`ClinicaModel`](/dev/data-models#clinicamodel).
+
+<Note>
+  The response may wrap data under `clinicas`, `clinica`, or `data` keys, or return the object directly. `ClinicaService.obtenerDatosClinica` handles all three shapes.
+</Note>
+
+---
+
+### GET /api/tratamientos
+
+Returns the full treatment/service catalog. Each item is deserialized into [`TratamientoModel`](/dev/data-models#tratamientomodel).
+
+---
+
+### GET /api/tratamientos-activos
+
+Returns the patient's active treatment plans as a list of raw maps (not typed `TratamientoModel` objects). The response is wrapped under a `data` key.
+
+---
+
+### GET /api/estado-cuenta
+
+Returns the patient's account balance and payment history.
+
+**Response**
+
+<ResponseField name="success" type="boolean">
+  `true` on success.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  <Expandable title="data properties">
+    <ResponseField name="total_cargos" type="string | number">
+      Total amount charged to the patient.
+    </ResponseField>
+    <ResponseField name="total_abonado" type="string | number">
+      Total amount paid by the patient.
+    </ResponseField>
+    <ResponseField name="historial" type="PagoModel[]">
+      Array of payment records. See [PagoModel](/dev/data-models#pagomodel) for field definitions.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+### GET /api/publicidad
+
+Returns active promotional banners. Each item is deserialized into [`PublicidadModel`](/dev/data-models#publicidadmodel).
+
+<Note>
+  The response may wrap data under `data`, `publicidad`, or return the array/object directly. `PublicidadService.obtenerPromocionesActivas` handles all cases.
+</Note>

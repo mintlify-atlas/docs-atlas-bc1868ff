@@ -1,0 +1,101 @@
+---
+title: "Appointments"
+description: "View, confirm, reschedule, and book appointments directly from DentalConnect."
+---
+
+DentalConnect lets you manage your dental appointments without needing to call the clinic. You can confirm a pending appointment, reschedule it to a new date, or book a brand-new appointment from the treatments catalog.
+
+## Viewing your next appointment
+
+Your most upcoming appointment is displayed on the [dashboard](/features/dashboard) in the **Tu Próxima Cita** section. It shows the date, time, service name, and current status.
+
+Appointment statuses:
+
+| Status | Meaning |
+|--------|---------|
+| `pendiente` | The appointment has been scheduled but not yet confirmed by you |
+| `confirmada` | You have confirmed your attendance |
+
+## Confirming an appointment
+
+When an appointment is in **pendiente** status, a **Confirmar** button appears on the appointment card.
+
+<Steps>
+  <Step title="Open the dashboard">
+    Launch the app and go to the home screen. Your upcoming appointment card is displayed in the **Tu Próxima Cita** section.
+  </Step>
+  <Step title="Tap Confirmar">
+    Tap the blue **Confirmar** button at the bottom of the appointment card. A brief loading message "Confirmando cita en el sistema..." appears.
+  </Step>
+  <Step title="Confirmation received">
+    On success, a green notification confirms "¡Cita confirmada exitosamente!" and the status badge on the card updates to **CONFIRMADA**. The action buttons disappear since no further action is needed.
+  </Step>
+</Steps>
+
+## Rescheduling an appointment
+
+You can reschedule a pending appointment to a different date and available time slot directly from the dashboard.
+
+<Warning>
+Per clinic attendance policy, you can only reschedule each appointment **once**. After rescheduling, the **Reagendar** button is permanently disabled for that appointment with the message: "Por políticas de asistencia, solo puedes reagendar tu cita una vez."
+</Warning>
+
+<Steps>
+  <Step title="Tap Reagendar">
+    On the appointment card, tap the **Reagendar** button. A panel slides up from the bottom of the screen showing a full calendar.
+  </Step>
+  <Step title="Select a new date">
+    The calendar starts on the first available day after your current appointment date. Tap any open day to select it.
+
+    <Note>
+      Certain dates are not selectable:
+      - **Blocked dates** — specific dates the clinic has marked as unavailable (holidays, closures, etc.)
+      - **Closed weekdays** — days of the week when the clinic is not open (e.g., Sundays)
+
+      Grayed-out days cannot be tapped.
+    </Note>
+  </Step>
+  <Step title="Pick a time slot">
+    After selecting a date, the panel moves to the time-slot step. Available time slots for that day load automatically and appear as selectable chips — for example, "09:00 AM", "10:30 AM", "02:00 PM".
+
+    Tap the time you prefer. The selected slot is highlighted in blue.
+
+    If no slots are available for the selected day, a message "No hay horarios disponibles este día." is shown. Go back and choose a different date.
+  </Step>
+  <Step title="Confirm the reschedule">
+    Tap **Confirmar** to submit the new date and time. A loading indicator appears while the change is saved. On success, a green message confirms the reschedule and the appointment card on the dashboard refreshes with the updated date.
+  </Step>
+</Steps>
+
+## Booking a new appointment
+
+You can book a new appointment for any service in the clinic's catalog directly from the [Treatments screen](/features/treatments).
+
+<Steps>
+  <Step title="Go to Treatments">
+    Open the navigation drawer and tap **Tratamiento**, or navigate to the Treatments screen from within the app.
+  </Step>
+  <Step title="Find a service">
+    Browse the **Catálogo de Servicios** section and find the dental service you want to book.
+  </Step>
+  <Step title="Tap Agendar">
+    Tap the **Agendar** button on the service card. A booking panel slides up from the bottom of the screen showing the service name.
+  </Step>
+  <Step title="Select a date">
+    The calendar opens to the first available date at least 7 days from today. Tap an available day to select it.
+
+    <Note>
+      The same date rules apply here: blocked dates and closed weekdays are not selectable.
+    </Note>
+  </Step>
+  <Step title="Select a time slot">
+    Available time slots for the chosen date load automatically. Tap the time you prefer.
+  </Step>
+  <Step title="Confirm the appointment">
+    Tap **Confirmar Cita** at the bottom of the panel. A loading spinner indicates the booking is being saved. On success, a green confirmation message appears and the treatments list refreshes.
+  </Step>
+</Steps>
+
+<Tip>
+New appointment bookings start at least 7 days from today to allow the clinic time to prepare. If you need an urgent appointment, contact the clinic directly by phone.
+</Tip>

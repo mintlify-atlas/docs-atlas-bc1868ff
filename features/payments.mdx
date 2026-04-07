@@ -1,0 +1,67 @@
+---
+title: "Payments"
+description: "Track your account balance, view your payment history, and submit payment receipts for review."
+---
+
+The **Estado de Cuenta** (Account Statement) screen gives you a clear view of your treatment costs, how much you've paid so far, and a full history of all payment installments.
+
+To open this screen, tap **Pagos** in the navigation drawer from any screen in the app.
+
+## Account summary card
+
+At the top of the screen, a summary card shows the financial overview for your active treatment:
+
+<CardGroup cols={2}>
+  <Card title="Saldo Restante" icon="circle-dollar-sign">
+    The remaining balance you still owe, displayed prominently in large text. Calculated as Costo Total minus total paid.
+  </Card>
+  <Card title="Costo Total" icon="receipt">
+    The full price of your treatment plan in MXN.
+  </Card>
+  <Card title="Pagado" icon="check-circle">
+    The total amount you have paid so far in MXN.
+  </Card>
+  <Card title="Payment progress bar" icon="chart-bar">
+    A visual progress bar shows the percentage of your total cost that has been paid. The percentage is displayed as a number next to the bar label.
+  </Card>
+</CardGroup>
+
+<Note>
+All amounts are shown in Mexican pesos (MXN).
+</Note>
+
+## Historial de Abonos (Payment history)
+
+Below the summary card, the **Historial de Abonos** section lists every payment installment on your account. Each row shows:
+
+- **Payment label** — "Pago Pendiente" for unpaid installments, or "Abono mensual" for completed ones
+- **Date** — the date of the payment, written out in full (e.g., "15 de Marzo de 2025")
+- **Amount** — the installment amount in MXN
+- **Status indicator** — an orange clock icon for pending payments, a green check icon for completed ones
+
+Pending payments show a right-arrow chevron at the end of the row, indicating they are tappable.
+
+## Uploading a payment receipt
+
+When you make a payment outside the app (for example, a bank transfer or cash payment at the clinic), you can submit a photo of your receipt directly from the app.
+
+<Steps>
+  <Step title="Find the pending payment">
+    In the **Historial de Abonos** list, locate the row labeled **Pago Pendiente** that corresponds to the payment you made.
+  </Step>
+  <Step title="Tap the row">
+    Tap the pending payment row. A brief message appears: "Seleccionando comprobante para: [concepto]..." while the upload process begins.
+  </Step>
+  <Step title="Choose your receipt photo">
+    You can select a photo from your device's gallery or take a new photo using your camera. Choose the image of your payment receipt.
+  </Step>
+  <Step title="Receipt sent for review">
+    The app uploads the image to the server. A green confirmation message "¡Comprobante enviado a revisión!" appears when the upload is successful.
+
+    The payment row in the list updates to show **Abono en revisión** while the clinic reviews your receipt.
+  </Step>
+</Steps>
+
+<Info>
+Once a receipt is submitted, the payment status changes to **Abono en revisión**. The clinic will review the receipt and mark the payment as confirmed. You do not need to take any further action — the balance will update after the review is complete.
+</Info>
